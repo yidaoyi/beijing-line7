@@ -9,7 +9,12 @@ const root = path.join(__dirname, '..');
 const keysFile = path.join(root, '..', '.workbuddy', 'keys.json');
 const keys = Object.values(JSON.parse(fs.readFileSync(keysFile, 'utf8'))).filter(x => x.key);
 const stations = JSON.parse(fs.readFileSync(path.join(root, 'data', 'line7_stations.json'), 'utf8'));
-const names = process.argv.slice(2);
+const allFile = path.join(root, 'data', 'all-stations.json');
+if (fs.existsSync(allFile)) {
+  const all = JSON.parse(fs.readFileSync(allFile, 'utf8'));
+  Object.keys(all).forEach(l => Object.keys(all[l]).forEach(n => { if (!stations[n]) stations[n] = all[l][n]; }));
+}
+const names = process.argv.slice(2).filter(x => x[0] !== '-');
 if (!names.length) { console.error('用法：node tools/fetch-stations.js 站名…'); process.exit(2); }
 
 const usage = {}; keys.forEach(k => usage[k.owner] = 0);
@@ -31,15 +36,17 @@ async function call(url) {
 }
 
 async function fetchStation(name) {
+  const outFile = path.join(root, 'data', 'raw', name + '.json');
+  if (fs.existsSync(outFile) && process.argv.indexOf('--force') < 0) { console.log(name + ': 已有原始文件，跳过'); return 0; }
   const c = stations[name];
   if (!c) throw new Error('没有坐标：' + name);
   const out = [], seen = new Set();
   let calls = 0, total = 0;
-  for (let page = 1; page <= 10; page++) {
+  for (let page = 1; page <= 12; page++) {
     const url = 'https://apis.map.qq.com/ws/place/v1/search?' + new URLSearchParams({
       keyword: '美食',
       boundary: `nearby(${c.lat},${c.lng},800,1)`,
-      page_size: '20', page_index: String(page), orderby: '_distance'
+      page_size: '20', page_index: String(page)
     }).toString();
     const j = await call(url);
     calls++;
@@ -54,7 +61,7 @@ async function fetchStation(name) {
     await sleep(160);
     if (d.length < 20 || out.length >= total) break;
   }
-  fs.writeFileSync(path.join(root, 'data', 'raw', name + '.json'), JSON.stringify(out));
+  fs.writeFileSync(outFile, JSON.stringify(out));
   console.log(`${name}: 取到 ${out.length} 条（接口 count=${total}，调用 ${calls} 次）`);
   return out.length;
 }
