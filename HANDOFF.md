@@ -1,0 +1,44 @@
+# beijing-line7 / 地铁食单 · 项目级交接
+
+> 通用规矩见 `C:\Users\麦冬\.workbuddy\HANDOFF.md`，本文件只写本项目。
+> 更新：2026-12-29 ｜ **每完成一步必须 git commit + 同步本文件与 README**（她明确要求的长期规范）
+
+## 目标一句话
+北京地铁每站 800m，出站看「清单」就能不踩雷地吃；逐步破除「北京美食荒漠」。总路线见工作区 `../docs/地铁食单-总体大纲.md`。
+
+## 当前状态（2026-12-29 18:57）
+| 项 | 当前值 |
+|---|---|
+| 7 号线站点 | 30/30 有数据：精编 1（广安门内 21 家）+ 初筛 29（339 家）= 360 家 |
+| 清单 | v1：入选 7 · 候选 353 · 剔除 0（连锁/跨站同名/废词已在初筛前置剔除，剔除页顶部有汇总） |
+| 自检 | `node tools/roster-audit.js` → 分类互斥 360/360、无重复、入选四件套齐全 ✓ |
+| 线上 | 线路版 https://beijing-line7-shidan.app.workbuddy.host/?sharecode=WN3AFZASBG ｜ 单站版 `../beijing-food-map/` https://beijing-food-map-92909.app.workbuddy.host/?sharecode=JAET5RPYKD |
+| GitHub | 单站版 `yidaoyi/beijing-food-map`（commit `9d6d273`）；线路版仓库**现在建** |
+| 额度 | 两把 key 共 400 次/日，存 `../.workbuddy/keys.json`（**绝不进 git/页面**）；12-29 仅用 9 次 |
+
+## 文件分工（别改乱）
+- `index.html`：线路条/切站/卡片/定位/清单适配（`rosterStations()` + `rosterOpts()`）
+- `line7-data.js`：`window.LINE7 = {summary, stations}`，由 `tools/ingest.js` 生成，**别手改**
+- `roster.js` + `roster-notes.js`：清单算法与人工注释（与 `../beijing-food-map/` 同份，改一边必须复制到另一边）
+- `tools/fetch-stations.js`：多 key 轮转抓取，撞 121 自动换，记 `../.workbuddy/usage-YYYY-MM-DD.json`
+- `tools/ingest.js`：初筛 v2（≤800m、废词、连锁词表、跨站同名≥2 删、120m 同店合并、每站≤12）
+- `tools/roster-audit.js`：每日自检 CLI（可传日期模拟过期）
+- `data/raw/<站>.json` 原始 POI；`data/line7_pick.json` 初筛；`data/pick-log.json` 逐条剔除原因；`data/pick-summary.json` 汇总
+- `docs/清单规范与每日校验.md`：分类/去重/入选四道门/排序/每日 SOP
+
+## 关键坑
+- 腾讯 `nearby(...,800,1)` 的 `autoExtend=1` 会把半径偷偷扩到 >800m，必须在初筛自己砍 `≤800m`（已写进 ingest）。
+- `page_index` 才是翻页参数，`page_no` 永远停第 1 页且不报错。
+- `lzh` 分类正则必须写具体老字号全名，不要写「洪记/白记」泛词（会误伤洪记肉饼/白记肉饼）。
+- 地图 5 类（给颜色）与清单 7 类决策分类是两套，不要混。
+- 清单里价位是**参考区间（待核）**，没逐家确价前不许写死人均。
+
+## 下一步（按顺序）
+1. **P1 精编**：每站从 12 家里选 3–5 家，在 `roster-notes.js` 的 `reviewed['站名|店名']` 填 `why/value/src/band/priceRef/verified`（0 次 API）；AI 起草，她点头。
+2. **P2 多线路管线**：全 29 线站点坐标 → `data/all-stations.json`；脚本泛化支持任意线路。
+3. **P3 抓取**：每天约 350 次（≈35–45 站）→ 524 站约 11–12 天。
+4. **P4 全路网页**：线路切换 + 按线路筛 + 全网入选榜。
+5. **P6 运营**：每日 `node tools/roster-audit.js`；30 天未复核自动降级。
+
+## 停止条件
+每站 3–5 家入选即收手，不追求 12 家全覆盖；每阶段达标就停，不反复打磨。
