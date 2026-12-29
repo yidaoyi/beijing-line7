@@ -14,7 +14,8 @@
 | 自检 | `node tools/roster-audit.js` → 分类互斥 360/360、无重复、入选四件套齐全 ✓ |
 | 线上 | 线路版 https://beijing-line7-shidan.app.workbuddy.host/?sharecode=WN3AFZASBG ｜ 单站版 `../beijing-food-map/` https://beijing-food-map-92909.app.workbuddy.host/?sharecode=JAET5RPYKD |
 | GitHub | 单站版 `yidaoyi/beijing-food-map`（commit `9d6d273`）；线路版仓库**现在建** |
-| 额度 | 两把 key 共 400 次/日，存 `../.workbuddy/keys.json`（**绝不进 git/页面**）；12-29 仅用 9 次 |
+| 额度 | 两把 key 共 400 次/日，存 `../.workbuddy/keys.json`（**绝不进 git/页面**）；12-29 站点坐标已全齐，余量见 `../.workbuddy/usage-2026-12-29.json` |
+| P2 站点坐标 | `data/bjsubway-lines.json`（官网 29 线站序）+ `data/all-stations.json`（552/552 站次、431 座不重复站）全齐 ✓ |
 
 ## 文件分工（别改乱）
 - `index.html`：线路条/切站/卡片/定位/清单适配（`rosterStations()` + `rosterOpts()`）

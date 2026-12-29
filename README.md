@@ -54,7 +54,10 @@ beijing-line7/
 ├── line7-data.js     # 30 站数据：window.LINE7 = {stations:[{n,lat,lng,s,sh}]}
 ├── roster.js         # 清单模块：分类/去重/入选门槛/排序/界面（单站版同一份）
 ├── roster-notes.js   # 清单人工注释：每天只改这个（入选四件套 + 连锁词表 + 名册）
+├── data/bjsubway-lines.json  # 北京地铁官网 29 线站序（552 站次 / 431 座不重复站）
+├── data/all-stations.json    # 29 线全部站点坐标（552/552 已齐，2026-12-29）
 ├── tools/
+│   ├── fetch-network.js     # 按线路抓全路网站点坐标 + 逐站补缺，撞 121 自动换 key
 │   ├── fetch-stations.js # 抓取：两把 key 轮转，撞 121 自动换 key（node tools/fetch-stations.js 站名…）
 │   ├── ingest.js         # 初筛 v2：raw → pick + line7-data.js + pick-summary/pick-log
 │   └── roster-audit.js   # 每日校验 CLI：node tools/roster-audit.js [YYYY-MM-DD]
