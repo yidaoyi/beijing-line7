@@ -38,7 +38,7 @@
 
 1. 站坐标：腾讯 POI 搜「地铁7号线」（`keyword=地铁7号线` + `address` 命中 + `title` 以 `[地铁站]` 结尾），30 站全中。
 2. 每站：`nearby(站口, 800, 1)` + `keyword=美食`，`page_size=20`、**`page_index`** 翻页（最高 10 页 / 200 条上限）。
-⚠️ **12-29 实测坑**：`boundary=nearby(...)` 加 `orderby=_distance` 会让接口只返最近 20 条（count 也变成 20），**绝对不要加 orderby**；去掉后市区站 200–394 条、需翻 12 页。两把 key 每天各 200 次（共 400 次），撞 121 自动换 key。
+⚠️ **12-29 实测坑**：`boundary=nearby(...)` 加 `orderby=_distance` 会让接口只返最近 20 条（count 也变成 20），**绝对不要加 orderby**；去掉后市区站 200–394 条、需翻 12 页。三把 key 每天各 200 次（共 600 次；k3 朋友2 于 12-29 晚实测 status 0），撞 121 自动换 key。
 
 3. 初筛规则：去掉非「美食」类目 → 去掉明显废词（美食城/大排档/食堂/酒店/超市…）→ 品牌**跨站同名 ≥2 次**视为连锁删掉 + 一张常见连锁品牌词表 → 同品牌去重（留最近）→ 打分（传统字号用字、本地菜品关键词、北京菜/清真、距离 ≤350m/500m、有电话）→ 取前 12。
 4. 已精编站（广安门内）沿用 `beijing-food-map` 的人工名单（21 家，必吃 7 / 备选 14）。
@@ -60,12 +60,12 @@ beijing-line7/
 ├── data/all-stations.json    # 29 线全部站点坐标（552/552 已齐，2026-12-29）
 ├── tools/
 │   ├── fetch-network.js     # 按线路抓全路网站点坐标 + 逐站补缺，撞 121 自动换 key
-│   ├── fetch-stations.js # 抓取：两把 key 轮转，撞 121 自动换 key（node tools/fetch-stations.js 站名…）
+│   ├── fetch-stations.js # 抓取：多把 key（现 3 把）轮转，撞 121 自动换 key（node tools/fetch-stations.js 站名…）
 │   ├── ingest.js         # 初筛 v2：raw → pick + line7-data.js + pick-summary/pick-log
 │   └── roster-audit.js   # 每日校验 CLI：node tools/roster-audit.js [YYYY-MM-DD]
 ├── docs/
 │   ├── 清单规范与每日校验.md
-│   ├── 选店算法规范-v2.md   # 给 subagent 的完整选店算法
+│   ├── 选店算法规范-v2.md   # 给 codex 的完整选店算法
 │   └── 执行台账.md          # 进度统筹（已跑/待跑/额度清单/复盘）
 └── data/
     ├── line7_stations.json   # 30 站坐标
