@@ -79,7 +79,8 @@ async function fetchStation(name) {
   }
   console.log('本批各 key 调用：' + JSON.stringify(usage));
   // 记录累计用量（当天）
-  const day = new Date().toISOString().slice(0, 10);
+  const d0 = new Date();
+  const day = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0') + '-' + String(d0.getDate()).padStart(2, '0');
   const logFile = path.join(root, '..', '.workbuddy', 'usage-' + day + '.json');
   let log = fs.existsSync(logFile) ? JSON.parse(fs.readFileSync(logFile, 'utf8')) : {};
   Object.keys(usage).forEach(o => log[o] = (log[o] || 0) + usage[o]);

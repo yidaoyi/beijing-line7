@@ -15,7 +15,7 @@
 | 线上 | 线路版 https://beijing-line7-shidan.app.workbuddy.host/?sharecode=WN3AFZASBG （12-29 21:20 已同步至 348 家，线上实测 `line7-data.js` 站数 30 / 店铺 348 / raw池 4657） ｜ 单站版 `../beijing-food-map/` https://beijing-food-map-92909.app.workbuddy.host/?sharecode=JAET5RPYKD |
 | GitHub | 单站版 `yidaoyi/beijing-food-map`（commit `9d6d273`）；线路版 `yidaoyi/beijing-line7`（已建并推送） |
 | 额度 | 三把 key 共 600 次/日（`k1 麦冬 / k2 朋友 / k3 朋友2`，12-29 晚 k3 实测可用），存 `../.workbuddy/keys.json`（**绝不进 git/页面**）；12-29 三把共 611 次全部用尽（k1 205/k2 201/k3 201），见 `../.workbuddy/usage-2026-12-29.json`；脚本支持 `--only=<owner>` 单 key 与 `--force` 重抓 |
-| P3 初筛 | 2 号线 17 站已初筛 204 家。3 号线已有 10 站 raw，待初筛。本轮未抓取、未改页面、未发布 |
+| P3 初筛 | 已生成初筛：7 号线 348 家、1 号线八通线 418 家、2 号线 204 家、4 号线大兴线 408 家、5 号线 216 家（5 站 pend）；3 号线 10 站 raw 待初筛。未改页面、未发布 |
 | P2 站点坐标 | `data/bjsubway-lines.json`（官网 29 线站序）+ `data/all-stations.json`（552/552 站次、431 座不重复站）全齐 ✓ |
 
 ## 29 线 ingest 交接（2026-12-30）
@@ -26,6 +26,10 @@
 - `node tools/roster-audit.js` 仍只校验 7 号线，分类互斥 348/348、无重复、入选四件套齐全。
 - `node tools/ingest.js 2号线` 在 `data/` 下写 `pick-2号线.json`、`pick-log-2号线.json`、`pick-summary-2号线.json`、`line-2号线-data.js`。其他线路替换对应全名，JS 使用 `window.LINES[线路名]`。核对 17 站各 12 家，2,989 条 → 2,411 → 1,520 → 1,508 → 204，前置剔除 2,785 条，明细与汇总相符。
 - 本次 API 消耗 0。29 线站序与坐标已核对，实际运行初筛仅 7、2 号线。其余 27 线未运行。
+
+## 协作分工（2026-12-30 重排，她明确要求）
+- **WB**：抓取、批量初筛、回归校验、文档同步、git commit、线上发布、额度调度（耗 token 的活）
+- **codex**：选品规则修订、误杀审计、10 站深度精编草稿、证据分级、盲测设计（需判断力的活）
 
 ## 文件分工（别改乱）
 - `index.html`：线路条/切站/卡片/定位/清单适配（`rosterStations()` + `rosterOpts()`）
