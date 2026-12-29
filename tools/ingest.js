@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 地铁食单 · 初筛：raw/<站>.json → data/line7_pick.json + line7-data.js 的 raw 站
+/* 地铁食单 · 离线初筛：node tools/ingest.js [线路名]，默认 7号线
    规则（v2 · 2026-12-29 统一口径，全 29 个 raw 站重算）：
      1) 只要「美食」类；_distance ≤ 800m（腾讯 autoExtend 会偷偷扩半径，必须自己砍）
      2) 废词过滤：美食城/大排档/食堂/酒店/超市/便利店/自助餐/快餐盒饭/早点店 等
@@ -7,7 +7,7 @@
      4) 跨站同名 ≥2 站（品牌根名）→ 初筛阶段直接不要（宁可少）
      5) 同品牌去重（留最近）；同品牌+坐标≤120m 跨站=同一家：只留离站更近的站；与已精编站(广安门内)同址的也不要
      6) 打分：字号用字 / 本地菜关键词 / 清真·北京菜 / 距站 ≤250·≤450 / 有电话 → 取前 12
-   被砍掉的条目原因写进 data/pick-log.json，方便复核 */
+   逐条剔除原因写入对应线路的 pick-log 文件 */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
 const CUR_STATION = '广安门内';
@@ -38,15 +38,39 @@ function hav(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-const stationFile = path.join(root, 'data', 'line7_stations.json');
-const coords = JSON.parse(fs.readFileSync(stationFile, 'utf8'));
-const stationNames = Object.keys(coords).filter(n => n !== CUR_STATION);
+const line = process.argv[2] ?? '7号线';
+const lines = require('../data/bjsubway-lines.json');
+const coords = require('../data/all-stations.json')[line];
+const order = lines[line];
+if (process.argv.length > 3 || !Array.isArray(order) || !coords) {
+  console.error('用法：node tools/ingest.js [线路名]，可选线路：' +
+    Object.keys(lines).filter(k => Array.isArray(lines[k])).join('、'));
+  process.exit(1);
+}
+const isSeven = line === '7号线';
+const suffix = isSeven ? '' : '-' + line;
+const files = {
+  pick: isSeven ? 'data/line7_pick.json' : 'data/pick-' + line + '.json',
+  log: 'data/pick-log' + suffix + '.json',
+  summary: 'data/pick-summary' + suffix + '.json',
+  js: isSeven ? 'line7-data.js' : 'data/line-' + line + '-data.js'
+};
+for (const name of order) {
+  if (!Number.isFinite(coords[name]?.lat) || !Number.isFinite(coords[name]?.lng)) {
+    throw new Error(line + ' 缺少有效坐标：' + name);
+  }
+}
+const stationNames = order.filter(n => n !== CUR_STATION);
+const missing = new Set();
 
-/* 读全部 raw */
+/* 按线路站序读取，换乘站共用同名 raw。缺文件与筛后零候选分开标记。 */
 const pool = [];
 stationNames.forEach(name => {
   const f = path.join(root, 'data', 'raw', name + '.json');
-  if (!fs.existsSync(f)) return;
+  if (!fs.existsSync(f)) {
+    missing.add(name);
+    return;
+  }
   const arr = JSON.parse(fs.readFileSync(f, 'utf8'));
   arr.forEach(p => {
     if (!p.location) return;
@@ -86,9 +110,10 @@ const stage2 = stage1.filter(it => {
 
 /* 3) 同站同品牌去重（留最近）+ 同品牌≤120m 跨站=同店（留离站更近的站）
      并与「已精编 21 家」比对：同品牌≤120m → 视为上游站已收编，raw 站不要 */
-const oldSrc0 = fs.readFileSync(path.join(root, 'line7-data.js'), 'utf8');
-const oldData0 = JSON.parse(oldSrc0.match(/window\.LINE7\s*=\s*(\{[\s\S]*\});/)[1]);
-const CUR_SHOPS = oldData0.stations.find(st => st.n === CUR_STATION).sh.map(r => ({n: r[0], lat: r[2], lng: r[3], brand: rootBrand(r[0])}));
+const oldSrc = fs.readFileSync(path.join(root, 'line7-data.js'), 'utf8');
+const old = JSON.parse(oldSrc.match(/window\.LINE7\s*=\s*(\{[\s\S]*\});/)[1]);
+const curated = old.stations.find(st => st.n === CUR_STATION);
+const CUR_SHOPS = curated.sh.map(r => ({n: r[0], lat: r[2], lng: r[3], brand: rootBrand(r[0])}));
 const stage3 = [];
 stage2.sort((a, b) => a.dist - b.dist || a.s.localeCompare(b.s)).forEach(it => {
   if (CUR_SHOPS.some(c => c.brand === it.brand && hav(c, it) <= 120)) return drop(it, '已在精编站(广安门内)收编');
@@ -110,7 +135,7 @@ function score(it) {
   if (/老字号|老店|总店|本店/.test(it.title)) s += 3;
   return s;
 }
-const picks = {}, kept = [], over = [];
+const picks = {}, kept = [];
 stationNames.forEach(name => {
   const list = stage3.filter(x => x.s === name).map(x => Object.assign({score: score(x)}, x)).sort((a, b) => b.score - a.score || a.dist - b.dist);
   const top = list.slice(0, MAX_PER_STATION);
@@ -118,9 +143,9 @@ stationNames.forEach(name => {
   picks[name] = top;
   kept.push(...top);
 });
-console.log('站数(不含广安门内)：' + stationNames.length + '　raw 池：' + pool.length + ' → 过门槛 ' + stage1.length + ' → 跨站 ' + stage2.length + ' → 去重 ' + stage3.length + ' → 入初筛 ' + kept.length);
+console.log(line + ' 初筛站数：' + (stationNames.length - missing.size) + '　raw 池：' + pool.length + ' → 过门槛 ' + stage1.length + ' → 跨站 ' + stage2.length + ' → 去重 ' + stage3.length + ' → 入初筛 ' + kept.length);
 stationNames.forEach(n => {
-  const total = (log.dropped[n] ? Object.values(log.dropped[n]).reduce((a, b) => a + b.length, 0) : 0);
+  if (missing.has(n)) return console.log('  ' + n + '：待补 raw');
   console.log('  ' + n + '：' + picks[n].length + ' 家' + (picks[n].length ? '（第1名 ' + picks[n][0].title + ' ' + picks[n][0].dist + 'm）' : '（0 家！）'));
 });
 
@@ -129,18 +154,15 @@ const pickOut = {};
 Object.keys(picks).forEach(n => {
   pickOut[n] = picks[n].map(x => ({title: x.title, address: x.address, tel: x.tel, category: x.category, location: {lat: x.lat, lng: x.lng}, _d: null}));
 });
-fs.writeFileSync(path.join(root, 'data', 'line7_pick.json'), JSON.stringify(pickOut, null, 1));
-fs.writeFileSync(path.join(root, 'data', 'pick-log.json'), JSON.stringify(log, null, 1));
 
-/* 5) 重建 line7-data.js：保留原站序；广安门内(cur)原样保留；其余站换成新 pick */
-const oldSrc = fs.readFileSync(path.join(root, 'line7-data.js'), 'utf8');
-const old = JSON.parse(oldSrc.match(/window\.LINE7\s*=\s*(\{[\s\S]*\});/)[1]);
+/* 5) 官网站序、线路坐标，广安门内原样保留 */
 const K_MAP = {lzh: 'lzh', hot: 'shuan', yq: 'xg', xc: 'xc', mf: 'xc', df: 'xc', xg: 'xg'};
-const outStations = old.stations.map(st => {
-  if (st.n === CUR_STATION) return st;
-  const pk = pickOut[st.n] || [];
+const outStations = order.map(name => {
+  if (name === CUR_STATION) return curated;
+  const st = coords[name];
+  const pk = pickOut[name];
   return {
-    n: st.n, lat: st.lat, lng: st.lng, s: 'raw',
+    n: name, lat: st.lat, lng: st.lng, s: missing.has(name) ? 'pend' : 'raw',
     sh: pk.map(x => {
       const cat = ctx.DSD.classify([x.title, '', '', x.address].join(' '));
       const dist = Math.round(hav({lat: st.lat, lng: st.lng}, x.location));
@@ -170,8 +192,15 @@ const summary = {
   reasons: reasons,
   chainTop: Object.entries(chainTop).sort((a, b) => b[1] - a[1]).slice(0, 20)
 };
-fs.writeFileSync(path.join(root, 'data', 'pick-summary.json'), JSON.stringify(summary, null, 1));
+console.log('前置剔除 ' + (summary.pool - summary.picked) + ' 条：', reasons);
 
 const header = `/* 北京地铁 7 号线 · 逐站数据（2026-12-29 更新：补齐东段 9 站，初筛口径 v2 重算）\n   站序：北京西站 → 环球度假区，共 30 站\n   s: cur=人工精编 · raw=机器初筛（未核口碑）· pend=待补\n   sh 每项：[店名, 分类, lat, lng, 距站米, 地址]（cur 站是 10 字段：[…, 招牌, 备注, 档位, 来源]）*/\n`;
-fs.writeFileSync(path.join(root, 'line7-data.js'), header + 'window.LINE7 = ' + JSON.stringify({summary: summary, stations: outStations}) + ';\n');
-console.log('已写 line7-data.js / data/line7_pick.json / data/pick-log.json');
+const prefix = isSeven ? header + 'window.LINE7 = ' :
+  'window.LINES = window.LINES || {};\nwindow.LINES[' + JSON.stringify(line) + '] = ';
+fs.writeFileSync(path.join(root, files.pick), JSON.stringify(pickOut, null, 1));
+fs.writeFileSync(path.join(root, files.log), JSON.stringify(log, null, 1));
+fs.writeFileSync(path.join(root, files.summary), JSON.stringify(summary, null, 1));
+fs.writeFileSync(path.join(root, files.js), prefix + JSON.stringify({summary, stations: outStations}) + ';\n');
+const count = outStations.reduce((sum, st) => sum + st.sh.length, 0);
+console.log(line + ' ' + outStations.length + ' 站 / ' + count + ' 家，待补 ' + missing.size + ' 站');
+console.log('已写 ' + Object.values(files).join(' / '));

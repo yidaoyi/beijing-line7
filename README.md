@@ -40,13 +40,27 @@
 2. 每站：`nearby(站口, 800, 1)` + `keyword=美食`，`page_size=20`、**`page_index`** 翻页（最高 10 页 / 200 条上限）。
 ⚠️ **12-29 实测坑**：`boundary=nearby(...)` 加 `orderby=_distance` 会让接口只返最近 20 条（count 也变成 20），**绝对不要加 orderby**；去掉后市区站 200–394 条、需翻 12 页。三把 key 每天各 200 次（共 600 次；k3 朋友2 于 12-29 晚实测 status 0），撞 121 自动换 key。
 
-3. 初筛规则：去掉非「美食」类目 → 去掉明显废词（美食城/大排档/食堂/酒店/超市…）→ 品牌**跨站同名 ≥2 次**视为连锁删掉 + 一张常见连锁品牌词表 → 同品牌去重（留最近）→ 打分（传统字号用字、本地菜品关键词、北京菜/清真、距离 ≤350m/500m、有电话）→ 取前 12。
+3. 初筛沿用 [选店算法规范 v2](docs/选店算法规范-v2.md)。过滤非美食、超过 800 米、废词及连锁，排除跨站同名品牌，去重后按原规则评分（距离加分档为 250、450、650 米），每站最多保留 12 家。
 4. 已精编站（广安门内）沿用 `beijing-food-map` 的人工名单（21 家，必吃 7 / 备选 14）。
 
 **为什么 9 站是空的**：2026-12-28 当晚抓取时，腾讯 place 接口连续 ~300 次调用后返回 `status:121「此key每日调用量已达到上限」`，东段 9 站还没轮到。
 → **重新测得的额度**：这个 key 一天大概只能扛 ~300 次（比之前估的 1 万/日低得多）；全路网 524 站 × ~10 次 = 约 5,200 次 → 按实测额度要 **17 天**。这条要写进后续排期。
 
 ---
+
+## 29 线离线初筛（2026-12-30）
+
+在 `beijing-line7` 目录执行，每次处理一条线。线路名取自 `data/bjsubway-lines.json`，按其中的站序匹配 `data/all-stations.json` 坐标。换乘站共用 `data/raw/<站名>.json`，跨站筛选沿用当前线路的候选池。脚本不请求 API。
+
+| 命令 | 输出 |
+|---|---|
+| `node tools/ingest.js` 或 `node tools/ingest.js 7号线` | 更新 `line7-data.js`、`data/line7_pick.json`、`data/pick-log.json`、`data/pick-summary.json` |
+| `node tools/ingest.js 2号线`（可换成其他线路全名） | 在 `data/` 生成 `pick-<线路>.json`、`pick-log-<线路>.json`、`pick-summary-<线路>.json`、`line-<线路>-data.js` |
+| `node tools/roster-audit.js` | 校验现有 7 号线清单 |
+
+其他线路只读 `line7-data.js` 中广安门内的精编名单用于去重，结果写入独立脚本的 `window.LINES[线路名]`，结构为 `{summary, stations}`。缺 raw 文件的站标记为 `pend`，已有 raw 但筛后为空的站保留 `raw`。控制台打印逐站家数及前置剔除原因。
+
+本次离线回归核对了 7 号线 30 站 348 家（四份文件内容不变，分类互斥 348/348、无重复、入选四件套齐全）和 2 号线 17 站 204 家（每站 12 家，2,989 条中剔除 2,785 条）。2 号线只生成本地初筛文件，页面未接入。
 
 ## 文件
 
@@ -61,15 +75,15 @@ beijing-line7/
 ├── tools/
 │   ├── fetch-network.js     # 按线路抓全路网站点坐标 + 逐站补缺，撞 121 自动换 key
 │   ├── fetch-stations.js # 抓取：多把 key（现 3 把）轮转，撞 121 自动换 key；`--only=朋友2` 指定单 key，`--force` 重抓（node tools/fetch-stations.js 站名…）
-│   ├── ingest.js         # 初筛 v2：raw → pick + line7-data.js + pick-summary/pick-log
+│   ├── ingest.js         # 29 线离线初筛 v2，每次输出一条线路的四份文件
 │   └── roster-audit.js   # 每日校验 CLI：node tools/roster-audit.js [YYYY-MM-DD]
 ├── docs/
 │   ├── 清单规范与每日校验.md
 │   ├── 选店算法规范-v2.md   # 给 codex 的完整选店算法
 │   └── 执行台账.md          # 进度统筹（已跑/待跑/额度清单/复盘）
 └── data/
-    ├── line7_stations.json   # 30 站坐标
-    ├── line7_pick.json       # 初筛结果（20 站 × ≤12 家）
+    ├── line7_stations.json   # 7 号线历史坐标，初筛已改读 all-stations.json
+    ├── line7_pick.json       # 7 号线 29 个初筛站，共 327 家
     └── raw/<站名>.json        # 每站抓到的 POI 全量（约 160-200 条/站）
 ```
 
@@ -83,9 +97,7 @@ beijing-line7/
 
 ## 下一步
 
-- [ ] 0 点后补抓东段 9 站（黄厂 → 环球度假区）
-- [ ] 把 20 个 `raw` 站逐站精编（每站上限 12 家、必吃 ≤3 家）→ 改成 `cur`
-- [ ] 发布上线（等数据至少补齐 30 站再发）+ 建 GitHub 仓库
-- [ ] 再上一站（2 号线/10 号线）时，只需复制本目录、换 `line7-data.js`、改标题里的线路名
+- [ ] 按执行台账分线路推进离线初筛，优先复用已有 raw。
+- [ ] 逐站核验初筛候选的口碑与价位。
 
 数据来源：腾讯位置服务 POI（2026-12-28）；已精编站口碑来自北京旅游网 + 聚宝源官网。
