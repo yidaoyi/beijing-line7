@@ -60,7 +60,7 @@ beijing-line7/
 ├── data/all-stations.json    # 29 线全部站点坐标（552/552 已齐，2026-12-29）
 ├── tools/
 │   ├── fetch-network.js     # 按线路抓全路网站点坐标 + 逐站补缺，撞 121 自动换 key
-│   ├── fetch-stations.js # 抓取：多把 key（现 3 把）轮转，撞 121 自动换 key（node tools/fetch-stations.js 站名…）
+│   ├── fetch-stations.js # 抓取：多把 key（现 3 把）轮转，撞 121 自动换 key；`--only=朋友2` 指定单 key，`--force` 重抓（node tools/fetch-stations.js 站名…）
 │   ├── ingest.js         # 初筛 v2：raw → pick + line7-data.js + pick-summary/pick-log
 │   └── roster-audit.js   # 每日校验 CLI：node tools/roster-audit.js [YYYY-MM-DD]
 ├── docs/

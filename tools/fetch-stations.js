@@ -7,7 +7,10 @@
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const keysFile = path.join(root, '..', '.workbuddy', 'keys.json');
-const keys = Object.values(JSON.parse(fs.readFileSync(keysFile, 'utf8'))).filter(x => x.key);
+const onlyArg = (process.argv.find(x => x.indexOf('--only=') === 0) || '').slice(7);
+const keys = Object.values(JSON.parse(fs.readFileSync(keysFile, 'utf8')))
+  .filter(x => x.key && (!onlyArg || x.owner === onlyArg));
+if (!keys.length) { console.error('没有匹配的 key：--only=' + onlyArg); process.exit(2); }
 const stations = JSON.parse(fs.readFileSync(path.join(root, 'data', 'line7_stations.json'), 'utf8'));
 const allFile = path.join(root, 'data', 'all-stations.json');
 if (fs.existsSync(allFile)) {
@@ -32,7 +35,7 @@ async function call(url) {
     if (j.status === 121) { console.log(`  [额度] ${k.owner} 撞 121，换下一把 key`); ki++; continue; }
     throw new Error(`status ${j.status}: ${j.message}`);
   }
-  throw new Error('所有 key 今日额度都用尽了');
+  throw new Error('ALL_KEYS_EXHAUSTED');
 }
 
 async function fetchStation(name) {
@@ -68,7 +71,11 @@ async function fetchStation(name) {
 
 (async () => {
   for (const n of names) {
-    try { await fetchStation(n); } catch (e) { console.log(`${n}: 失败 — ${e.message}`); }
+    try { await fetchStation(n); }
+    catch (e) {
+      console.log(`${n}: 失败 — ${e.message}`);
+      if (e.message === 'ALL_KEYS_EXHAUSTED') { console.log('额度耗尽，本批停止，未跑站记入待跑清单'); break; }
+    }
   }
   console.log('本批各 key 调用：' + JSON.stringify(usage));
   // 记录累计用量（当天）
