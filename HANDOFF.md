@@ -12,7 +12,7 @@
 | 7 号线站点 | 30/30 有数据：精编 1（广安门内 21 家）+ 初筛 29（327 家）= 348 家；群芳 1 家、万盛西 5 家（真实稀疏） |
 | 清单 | v1：入选 7 · 候选 341 · 剔除 0（连锁/跨站同名/废词已在初筛前置剔除，剔除页顶部有汇总） |
 | 自检 | `node tools/roster-audit.js` → 分类互斥 360/360、无重复、入选四件套齐全 ✓ |
-| 线上 | 线路版 https://beijing-line7-shidan.app.workbuddy.host/?sharecode=WN3AFZASBG ｜ 单站版 `../beijing-food-map/` https://beijing-food-map-92909.app.workbuddy.host/?sharecode=JAET5RPYKD |
+| 线上 | 线路版 https://beijing-line7-shidan.app.workbuddy.host/?sharecode=WN3AFZASBG （12-29 21:20 已同步至 348 家，线上实测 `line7-data.js` 站数 30 / 店铺 348 / raw池 4657） ｜ 单站版 `../beijing-food-map/` https://beijing-food-map-92909.app.workbuddy.host/?sharecode=JAET5RPYKD |
 | GitHub | 单站版 `yidaoyi/beijing-food-map`（commit `9d6d273`）；线路版仓库**现在建** |
 | 额度 | 两把 key 共 400 次/日，存 `../.workbuddy/keys.json`（**绝不进 git/页面**）；12-29 已用尽（各 ~200 成功 + 121 尝试），见 `../.workbuddy/usage-2026-12-29.json` |
 | P3 抓取 | 2 号线 17 站、7 号线东段 9 站已重抓全量（去 orderby 后）；3 号线前 5 站原始已抓、待并入初筛 |
