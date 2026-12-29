@@ -64,7 +64,9 @@ beijing-line7/
 │   ├── ingest.js         # 初筛 v2：raw → pick + line7-data.js + pick-summary/pick-log
 │   └── roster-audit.js   # 每日校验 CLI：node tools/roster-audit.js [YYYY-MM-DD]
 ├── docs/
-│   └── 清单规范与每日校验.md
+│   ├── 清单规范与每日校验.md
+│   ├── 选店算法规范-v2.md   # 给 subagent 的完整选店算法
+│   └── 执行台账.md          # 进度统筹（已跑/待跑/额度清单/复盘）
 └── data/
     ├── line7_stations.json   # 30 站坐标
     ├── line7_pick.json       # 初筛结果（20 站 × ≤12 家）

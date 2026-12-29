@@ -27,6 +27,8 @@
 - `tools/roster-audit.js`：每日自检 CLI（可传日期模拟过期）
 - `data/raw/<站>.json` 原始 POI；`data/line7_pick.json` 初筛；`data/pick-log.json` 逐条剔除原因；`data/pick-summary.json` 汇总
 - `docs/清单规范与每日校验.md`：分类/去重/入选四道门/排序/每日 SOP
+- `docs/选店算法规范-v2.md`：**交给 subagent 的完整选店算法**（硬过滤/评分权重/阈值/排序/异常/每轮输出格式/额度分批）
+- `docs/执行台账.md`：**统筹进度**（已跑/待跑地点、每日额度清单、复盘记录）
 
 ## 关键坑
 - 腾讯 `nearby(...,800,1)` 的 `autoExtend=1` 会把半径偷偷扩到 >800m，必须在初筛自己砍 `≤800m`（已写进 ingest）。
