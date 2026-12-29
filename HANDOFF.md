@@ -14,7 +14,7 @@
 | 自检 | `node tools/roster-audit.js` → 分类互斥 348/348、无重复、入选四件套齐全 ✓ |
 | 线上 | 线路版 https://beijing-line7-shidan.app.workbuddy.host/?sharecode=WN3AFZASBG （12-29 21:20 已同步至 348 家，线上实测 `line7-data.js` 站数 30 / 店铺 348 / raw池 4657） ｜ 单站版 `../beijing-food-map/` https://beijing-food-map-92909.app.workbuddy.host/?sharecode=JAET5RPYKD |
 | GitHub | 单站版 `yidaoyi/beijing-food-map`（commit `9d6d273`）；线路版 `yidaoyi/beijing-line7`（已建并推送） |
-| 额度 | 三把 key 共 600 次/日（`k1 麦冬 / k2 朋友 / k3 朋友2`，12-29 晚 k3 实测可用），存 `../.workbuddy/keys.json`（**绝不进 git/页面**）；12-29 三把共 611 次全部用尽（k1 205/k2 201/k3 201），见 `../.workbuddy/usage-2026-12-29.json`；脚本支持 `--only=<owner>` 单 key 与 `--force` 重抓 |
+| 额度 | 三把 key 共 600 次/日（`k1 麦冬 / k2 朋友 / k3 朋友2`，12-29 晚 k3 实测可用），存 `../.workbuddy/keys.json`（**绝不进 git/页面**）；12-29 共 611 次用尽，12-30 共 606 次用尽（k1 204/k2 201/k3 201，本地日期记账），见 `../.workbuddy/usage-YYYY-MM-DD.json`；脚本支持 `--only=<owner>` 单 key 与 `--force` 重抓 |
 | P3 初筛 | 已生成初筛：7 号线 348 家、1 号线八通线 418 家、2 号线 204 家、4 号线大兴线 408 家、5 号线 216 家（5 站 pend）；3 号线 10 站 raw 待初筛。未改页面、未发布 |
 | P2 站点坐标 | `data/bjsubway-lines.json`（官网 29 线站序）+ `data/all-stations.json`（552/552 站次、431 座不重复站）全齐 ✓ |
 
