@@ -14,8 +14,8 @@
 | 自检 | `node tools/roster-audit.js` → 分类互斥 348/348、无重复、入选四件套齐全 ✓ |
 | 线上 | 线路版 https://beijing-line7-shidan.app.workbuddy.host/?sharecode=WN3AFZASBG （12-29 21:20 已同步至 348 家，线上实测 `line7-data.js` 站数 30 / 店铺 348 / raw池 4657） ｜ 单站版 `../beijing-food-map/` https://beijing-food-map-92909.app.workbuddy.host/?sharecode=JAET5RPYKD |
 | GitHub | 单站版 `yidaoyi/beijing-food-map`（commit `9d6d273`）；线路版 `yidaoyi/beijing-line7`（已建并推送） |
-| 额度 | 三把 key 共 600 次/日（`k1 麦冬 / k2 朋友 / k3 朋友2`，12-29 晚 k3 实测可用），存 `../.workbuddy/keys.json`（**绝不进 git/页面**）；12-29 共 611 次用尽，12-30 共 606 次用尽（k1 204/k2 201/k3 201，本地日期记账），见 `../.workbuddy/usage-YYYY-MM-DD.json`；脚本支持 `--only=<owner>` 单 key 与 `--force` 重抓 |
-| P3 初筛 | 已生成初筛：7 号线 348 家、1 号线八通线 418 家、2 号线 204 家、4 号线大兴线 408 家、5 号线 216 家（5 站 pend）；3 号线 10 站 raw 待初筛。未改页面、未发布 |
+| 额度 | 三把 key 共 600 次/日（`k1 麦冬 / k2 朋友 / k3 朋友2`，12-29 晚 k3 实测可用），存 `../.workbuddy/keys.json`（**绝不进 git/页面**）；12-29 共 611 次用尽，12-30 共 606 次用尽（k1 204/k2 201/k3 201）；12-31 共 529 次（k1 177/k2 177/k3 175，留 71 次缓冲），见 `../.workbuddy/usage-YYYY-MM-DD.json`；脚本支持 `--only=<owner>` 单 key 与 `--force` 重抓 |
+| P3 初筛 | 已生成初筛 10 条线：7/348、1/418、2/204、3/118、4/408、5/276、6/400、9/156、11/36、19/120；均未接页面、未发布 |
 | P2 站点坐标 | `data/bjsubway-lines.json`（官网 29 线站序）+ `data/all-stations.json`（552/552 站次、431 座不重复站）全齐 ✓ |
 
 ## 29 线 ingest 交接（2026-12-30）
@@ -54,7 +54,7 @@
 ## 下一步（按顺序）
 1. **P1 精编**：每站从 12 家里选 3–5 家，在 `roster-notes.js` 的 `reviewed['站名|店名']` 填 `why/value/src/band/priceRef/verified`（0 次 API）；AI 起草，她点头。
 2. **P2 多线路管线已完成**。后续可先用 3 号线已有 raw 做离线初筛。
-3. **P3 抓取**：3 号线 10/10、1 号线八通线 36/36、4 号线大兴线 35/35、5 号线 18/23 已抓；每天约 550 次 → 431 座不重复站约 6–7 天。
+3. **P3 抓取**：全路网 552 站次已有 raw 274（192 座不重复站），缺 278 站次；1/2/3/4/5/6/7/9/11/19 号线全齐；每天约 550 次 → 约 3–4 天可补齐基础数据。
 4. **P4 全路网页**：线路切换 + 按线路筛 + 全网入选榜。
 5. **P6 运营**：每日 `node tools/roster-audit.js`；30 天未复核自动降级。
 
