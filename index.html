@@ -359,7 +359,7 @@ const ST = (window.LINE7 && window.LINE7.stations || []).map((s,i)=>{
   const shops = (s.sh||[]).map((r,j)=>{
     const curated = r.length === 10;
     return { id:'s'+i+'_'+j, n:r[0], k:r[1], lat:r[2], lng:r[3], dist:r[4], addr:r[5],
-      tip: curated?r[6]:'', note: curated?r[7]:'', tier: curated?r[8]:'b', src: curated?r[9]:'机器初筛' };
+      tip: curated?r[6]:'', note: curated?r[7]:'', tier: curated?r[8]:'b', src: curated?r[9]:(r[6]||'机器初筛') };
   });
   return { i, n:s.n, lat:s.lat, lng:s.lng, s:s.s, shops };
 });

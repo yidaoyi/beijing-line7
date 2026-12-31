@@ -124,8 +124,8 @@ function build(stations, opts){
     }else{
       var hit = null;
       for(var i=0;i<chains.length;i++){ if(it.n.indexOf(chains[i]) >= 0){ hit = chains[i]; break; } }
-      if(hit){ status = 'out'; outReason = '连锁品牌「' + hit + '」· 全城同名 ≥3 家'; }
-      else if(sts.length >= 3){ status = 'out'; outReason = '跨站同名 ' + sts.length + ' 站（' + sts.slice(0,3).join('、') + (sts.length>3?'…':'') + '），疑似连锁'; }
+      if(hit){ status = 'out'; outReason = '全国连锁「' + hit + '」'; }
+      /* v3-F5：跨站同名 ≥3 站不再前置剔除（初筛已改为同实体合并 + 标注），仅保留注记 */
     }
 
     var cross2 = (status === 'cand' && sts.length === 2) ? sts : null;

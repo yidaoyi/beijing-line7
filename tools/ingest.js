@@ -11,18 +11,19 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
 const CUR_STATION = '广安门内';
-const MAX_PER_STATION = 12;
+const MAX_PER_STATION = 30;   /* v3：内部核验池每站 30；页面 sh 仍取前 12 */
 
 /* 载入笔记/算法，复用同一套分类与品牌根名 */
 const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
 ['roster-notes.js', 'roster.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, {filename: f}));
 const NOTE = ctx.ROSTER_NOTES || {};
 const CHAIN = (NOTE.chainWords || []).concat(NOTE.avoid || []);
+const CHAIN_L = NOTE.chainLocal || [];
 
 /* 泛连锁/大加盟：不是某一家，是全城到处都是的牌子 → 初筛直接不要 */
-const BIG_CHAIN = ['沙县小吃', '兰州拉面', '兰州牛肉面', '中国兰州牛肉拉面', '正新鸡排', '绝味鸭脖', '乡村基', '米村拌饭',
+const BIG_CHAIN = ['正新鸡排', '绝味鸭脖', '乡村基', '米村拌饭',
   '华莱士', '蜜雪冰城', '塔斯汀', '五谷磨房', '紫燕百味鸡', '久久丫', '周黑鸭', '杨国福', '张亮麻辣烫', '杨铭宇',
-  '老乡鸡', '大米先生', '鱼你在一起', '夸父炸串', '喜姐炸串', '袁记云饺', '吉祥馄饨', '巴比馒头', '嘉和一品',
+  '大米先生', '鱼你在一起', '夸父炸串', '喜姐炸串', '袁记云饺', '吉祥馄饨', '巴比馒头',
   '汉堡王', '德克士', '达美乐', '库迪', '茶百道', '古茗', '沪上阿姨', '书亦烧仙草', '霸王茶姬', '一点点',
   '快乐柠檬', '赛百味', '萨莉亚', '比格', '滨寿司', '寿司郎', '南城香', '和合谷', '吉野家', '麦当劳', '肯德基',
   '必胜客', '星巴克', '瑞幸', '海底捞', '呷哺', '西贝', '外婆家', '绿茶餐厅', '太二', '九毛九'];
@@ -88,39 +89,45 @@ function drop(it, why) {
   (w[why] = w[why] || []).push(it.title + '（' + it.dist + 'm）');
 }
 
-/* 1) 基础门槛：美食类 + ≤800m + 非废词 + 非连锁（词表/泛连锁） */
+/* 1) v3 基础门槛：美食类 + ≤800m + 废词只查店名（地址场所词不再触发删除）+ 连锁三分类 */
+const RESTAURANTISH = /烤|涮|锅|鸭|面|饭|菜|粥|串|虾|鱼|蟹|羊|牛|鸡|烧|包|饺|馄|粉|汤|卤煮|小吃|烧烤|火锅|家常菜|京菜|清真|居|楼|轩|坊|府|院|阁|厅|馆|店/;
+const stripJunk = t => t.replace(/美食城|大排档|食堂|酒店|宾馆|超市|便利店|自助餐|快餐盒饭|盒饭|早点店|烟酒|茶庄|蛋糕店|面包店|奶茶店|水果|生鲜|菜市场|熟食店|食品/g, '');
 const stage1 = [];
 pool.forEach(it => {
   if (!/^美食/.test(it.category)) return drop(it, '非美食类');
   if (it.dist > 800) return drop(it, '超出800m');
-  if (JUNK.test(it.title) || JUNK.test(it.address)) return drop(it, '废词/酒店/食堂等');
-  const hit = CHAIN.concat(BIG_CHAIN).find(w => it.title.indexOf(w) >= 0);
-  if (hit) return drop(it, '连锁/大加盟：' + hit);
+  if (JUNK.test(it.title) && !RESTAURANTISH.test(stripJunk(it.title))) return drop(it, '废词/酒店/食堂等');
+  if (JUNK.test(it.title)) it.flag = (it.flag ? it.flag + '|' : '') + '废词待核';
+  const nhit = CHAIN.concat(BIG_CHAIN).find(w => it.title.indexOf(w) >= 0);
+  if (nhit) return drop(it, '全国连锁：' + nhit);
+  const lhit = CHAIN_L.find(w => it.title.indexOf(w) >= 0);
+  if (lhit) it.flag = (it.flag ? it.flag + '|' : '') + '本地连锁:' + lhit;
   stage1.push(it);
 });
 
-/* 2) 跨站同名 ≥2 站 → 初筛不要（品牌根名跨站出现；同站多分店算 1 站） */
-const brandStations = {};
-stage1.forEach(it => (brandStations[it.brand] = brandStations[it.brand] || new Set()).add(it.s));
-const stage2 = stage1.filter(it => {
-  const n = brandStations[it.brand].size;
-  if (n >= 2) { drop(it, '跨站同名≥2站'); return false; }
-  return true;
-});
+/* 2) v3-F5：取消「跨站同名≥2 站全删」。同实体合并挪到 stage3 联合判定；
+     同品牌分店 / 同名不同店 → 保留候选并标注（flag），由人工核验裁决 */
+const stage2 = stage1;
 
 /* 3) 同站同品牌去重（留最近）+ 同品牌≤120m 跨站=同店（留离站更近的站）
      并与「已精编 21 家」比对：同品牌≤120m → 视为上游站已收编，raw 站不要 */
 const oldSrc = fs.readFileSync(path.join(root, 'line7-data.js'), 'utf8');
 const old = JSON.parse(oldSrc.match(/window\.LINE7\s*=\s*(\{[\s\S]*\});/)[1]);
 const curated = old.stations.find(st => st.n === CUR_STATION);
-const CUR_SHOPS = curated.sh.map(r => ({n: r[0], lat: r[2], lng: r[3], brand: rootBrand(r[0])}));
+const CUR_SHOPS = curated.sh.map(r => ({n: r[0], lat: r[2], lng: r[3], addr: r[5], brand: rootBrand(r[0])}));
+/* v3-F6：同实体判定 = 坐标≤120m 且（地址前缀相似 或 电话一致） */
+const addrSim = (a, b) => !!(a && b && (a.slice(0, 6) === b.slice(0, 6) || (b.length >= 8 && a.indexOf(b.slice(0, 8)) >= 0)));
+const sameEntity = (x, y) => hav(x, y) <= 120 && (addrSim(x.addr || x.address, y.addr || y.address) || (!!x.tel && !!y.tel && x.tel === y.tel));
 const stage3 = [];
 stage2.sort((a, b) => a.dist - b.dist || a.s.localeCompare(b.s)).forEach(it => {
-  if (CUR_SHOPS.some(c => c.brand === it.brand && hav(c, it) <= 120)) return drop(it, '已在精编站(广安门内)收编');
+  const curHit = CUR_SHOPS.find(c => c.brand === it.brand);
+  if (curHit && sameEntity(curHit, it)) return drop(it, '已在精编站(广安门内)收编（同实体）');
+  if (curHit) it.flag = (it.flag ? it.flag + '|' : '') + '同品牌分店(广安门内)';
   const dupSame = stage3.find(x => x.s === it.s && x.brand === it.brand);
-  if (dupSame) return drop(it, '同站同品牌重复（并入 ' + dupSame.title + '）');
+  if (dupSame && sameEntity(dupSame, it)) return drop(it, '同站同品牌重复（并入 ' + dupSame.title + '）');
   const dupNear = stage3.find(x => x.brand === it.brand && hav(x, it) <= 120);
-  if (dupNear) return drop(it, '同店已被「' + dupNear.s + '」收（相距≤120m）');
+  if (dupNear && sameEntity(dupNear, it)) return drop(it, '同店已被「' + dupNear.s + '」收（同实体合并）');
+  if (dupNear) it.flag = (it.flag ? it.flag + '|' : '') + '同名待核';
   stage3.push(it);
 });
 
@@ -139,7 +146,7 @@ const picks = {}, kept = [];
 stationNames.forEach(name => {
   const list = stage3.filter(x => x.s === name).map(x => Object.assign({score: score(x)}, x)).sort((a, b) => b.score - a.score || a.dist - b.dist);
   const top = list.slice(0, MAX_PER_STATION);
-  list.slice(MAX_PER_STATION).forEach(x => drop(x, '第' + (MAX_PER_STATION + 1) + '名以后（站内分低）'));
+  list.slice(MAX_PER_STATION).forEach(x => drop(x, '第' + (MAX_PER_STATION + 1) + '名以后（内部池截断）'));
   picks[name] = top;
   kept.push(...top);
 });
@@ -152,7 +159,7 @@ stationNames.forEach(n => {
 /* 写 pick（只留后续要的字段，_d 占位 null 保持旧格式） */
 const pickOut = {};
 Object.keys(picks).forEach(n => {
-  pickOut[n] = picks[n].map(x => ({title: x.title, address: x.address, tel: x.tel, category: x.category, location: {lat: x.lat, lng: x.lng}, _d: null}));
+  pickOut[n] = picks[n].map(x => ({title: x.title, address: x.address, tel: x.tel, category: x.category, location: {lat: x.lat, lng: x.lng}, flag: x.flag || '', _d: null}));
 });
 
 /* 5) 官网站序、线路坐标，广安门内原样保留 */
@@ -163,10 +170,10 @@ const outStations = order.map(name => {
   const pk = pickOut[name];
   return {
     n: name, lat: st.lat, lng: st.lng, s: missing.has(name) ? 'pend' : 'raw',
-    sh: pk.map(x => {
+    sh: pk.slice(0, 12).map(x => {
       const cat = ctx.DSD.classify([x.title, '', '', x.address].join(' '));
       const dist = Math.round(hav({lat: st.lat, lng: st.lng}, x.location));
-      return [x.title, K_MAP[cat] || 'xg', x.location.lat, x.location.lng, dist, x.address];
+      return [x.title, K_MAP[cat] || 'xg', x.location.lat, x.location.lng, dist, x.address, x.flag || ''];
     })
   };
 });
