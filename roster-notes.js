@@ -7,7 +7,33 @@
      - 核验日超过 30 天 → 自动降为「候选 · 待复核」（页面打开当天实时算）
    用法见 docs/清单规范与每日校验.md */
 window.ROSTER_NOTES = {
-  meta: { version: 'v3', updated: '2026-12-31', staleDays: 30 },
+  meta: { version: 'v3', updated: '2026-12-31', staleDays: 30, ttlOld: 90 },
+
+  /* 本地连锁 · 王牌产品参考（品牌级信息，供外地人不认识连锁时点菜用；未经逐店核验，展示时标「待核」） */
+  signature: {
+    '紫光园': '炸烹羊肉段 · 烤鸭（半只起） · 奶皮子酸奶',
+    '南门涮肉': '手切鲜羊上脑 · 麻酱烧饼',
+    '庆丰包子': '猪肉大葱包子 · 炒肝',
+    '护国寺小吃': '豌豆黄 · 驴打滚 · 面茶',
+    '门框胡同百年卤煮': '卤煮火烧 · 炸豆腐',
+    '东来顺': '手切羊肉 · 糖蒜',
+    '便宜坊': '焖炉烤鸭',
+    '全聚德': '挂炉烤鸭 · 芥末鸭掌',
+    '旺顺阁': '鱼头泡饼',
+    '老边饺子': '煸馅饺子',
+    '宫门口馒头': '戗面馒头 · 豆包',
+    '山河屯': '铁锅炖（大鹅/排骨）',
+    '鸦儿李记': '烧饼夹肉 · 涮肉',
+    '华天': '二友居肉饼',
+    '全福德': '烤鸭 · 糖油饼',
+    '南城香': '羊肉串 · 馄饨 · 盖饭',
+    '老乡鸡': '老母鸡汤',
+    '嘉和一品': '砂锅粥',
+    '兰州牛肉面': '二细牛肉面 + 蛋 + 酸菜',
+    '兰州拉面': '二细牛肉面 + 蛋 + 酸菜',
+    '中国兰州牛肉拉面': '二细牛肉面 + 蛋 + 酸菜',
+    '沙县小吃': '拌面 + 扁肉'
+  },
 
   /* v3 连锁三分类（2026-12-31 codex 审议 + WB 采纳）：
      national=全国连锁，直接剔除；local=本地连锁/老号品牌，保留候选标注 local_chain，每站最多 1 家；
@@ -52,43 +78,43 @@ window.ROSTER_NOTES = {
   /* 已人工核过的入选条目（目前只有广安门内站 7 家：7 家必吃） */
   reviewed: {
     '广安门内|聚宝源（牛街总店）': {
-      keep: true, band: 2, priceRef: '¥90–110', priceChecked: false,
+      keep: true, grade: 'A', band: 2, priceRef: '¥90–110', priceChecked: false,
       why: '1937 年老号 · 全城 72 家分支只留牛街总店 · 口碑：聚宝源官网 + 北京旅游网',
       value: '手切鲜羊上脑、一品烧饼配麻酱；百年铜锅涮肉的价格锚点，同价位里肉量和口碑最稳',
       src: '聚宝源官网 + 北京旅游网', verified: '2026-12-28'
     },
     '广安门内|牛街洪记小吃店': {
-      keep: true, band: 1, priceRef: '¥15–30', priceChecked: false,
+      keep: true, grade: 'A', band: 1, priceRef: '¥15–30', priceChecked: false,
       why: '北京旅游网口碑 · 牛街清真小吃老店（门口排队是常态）· 非连锁单店',
       value: '牛肉包子、炸糕、糖火烧都是小吃档单价，包子卖到中午就收，人均 20 上下',
       src: '北京旅游网', verified: '2026-12-28'
     },
     '广安门内|清真吐鲁番餐厅（牛街店）': {
-      keep: true, band: 2, priceRef: '¥60–90', priceChecked: false,
+      keep: true, grade: 'A', band: 2, priceRef: '¥60–90', priceChecked: false,
       why: '北京旅游网口碑 · 牛街新疆菜老馆 · 非连锁单店',
       value: '羊肉串、扒肉条、拉条子；硬菜份量足，两个人点三个菜就够，人均 70 上下',
       src: '北京旅游网', verified: '2026-12-28'
     },
     '广安门内|奶酪魏': {
-      keep: true, band: 1, priceRef: '¥15–30', priceChecked: false,
+      keep: true, grade: 'A', band: 1, priceRef: '¥15–30', priceChecked: false,
       why: '宫廷奶酪老号 · 北京旅游网口碑 · 老字号本店保留（全城 4 家分支）',
       value: '宫廷奶酪、双皮奶、杏仁豆腐、奶油炸糕；单品 10–25 元，老字号里最便宜的体验',
       src: '北京旅游网', verified: '2026-12-28'
     },
     '广安门内|牛街5号院 · 档口群': {
-      keep: true, band: 1, priceRef: '¥15–45', priceChecked: false,
+      keep: true, grade: 'A', band: 1, priceRef: '¥15–45', priceChecked: false,
       why: '北京旅游网口碑 · 一栋楼聚齐白记/伊宝/锦芳/大顺斋/月盛斋 + 2F 美食城 · 非连锁',
       value: '档口单价 5–25 元，20–40 元能吃两三家；饭点 1F 排队最长，先去 2F 再回头买',
       src: '北京旅游网 + 待补', verified: '2026-12-28'
     },
     '广安门内|宝记豆汁店': {
-      keep: true, band: 1, priceRef: '¥8–20', priceChecked: false,
+      keep: true, grade: 'A', band: 1, priceRef: '¥8–20', priceChecked: false,
       why: '北京旅游网口碑 · 输入胡同豆汁名店 · 非连锁单店',
       value: '豆汁焦圈、炸松肉、豆汁酸菜；人均 10 元出头的「北京味最低门槛」（只打包、没堂食）',
       src: '北京旅游网', verified: '2026-12-28'
     },
     '广安门内|大益烤鸡（牛街店）': {
-      keep: true, band: 1, priceRef: '¥25–40', priceChecked: false,
+      keep: true, grade: 'A', band: 1, priceRef: '¥25–40', priceChecked: false,
       why: '北京旅游网口碑 · 牛街烤鸡名店 · 非连锁单店',
       value: '八珍烤鸡限量现烤，按只/半只卖，人均 30 上下，买半只够两人加菜',
       src: '北京旅游网', verified: '2026-12-28'

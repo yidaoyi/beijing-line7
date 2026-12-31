@@ -112,9 +112,10 @@ function build(stations, opts){
     }else if(note && note.keep){
       /* 人工确认保留：不判连锁，但要看复核时效 */
       var age = note.verified ? daysBetween(note.verified, now) : 9999;
-      if(age > staleDays){
+      var ttl = note.ttl || (it.tier === 'a' ? staleDays : ((N.meta && N.meta.ttlOld) || 90));
+      if(age > ttl){
         reviewFlag = true;
-        reviewNote = '超 ' + staleDays + ' 天未复核（上次 ' + (note.verified || '无记录') + '，已 ' + (age>=9999 ? '∞' : age) + ' 天）';
+        reviewNote = '超 ' + ttl + ' 天未复核（上次 ' + (note.verified || '无记录') + '，已 ' + (age>=9999 ? '∞' : age) + ' 天）';
       }else if(it.dist > 800){
         outReason = '超出 800m 步行圈（' + it.dist + 'm）';
         status = 'out';
@@ -143,12 +144,23 @@ function build(stations, opts){
     }else if(status === 'in'){
       row.why = note.why;
       row.value = note.value + (note.priceChecked ? '' : '（价位为参考区间，待核）');
-      row.srcText = note.src + (note.verified ? ' · 核验 ' + note.verified : '');
+      row.srcText = note.src + (note.verified ? ' · 核验 ' + note.verified : '') + (note.grade ? ' · 证据 ' + note.grade : '');
       row.price = (BAND_LABEL[note.band] || '价位') + (note.priceRef ? ' · 参考 ' + note.priceRef : '');
     }else{
       row.why = reviewFlag
         ? reviewNote
-        : '机器初筛保留：距' + it.s + '站 ' + it.dist + 'm · 规则分类「' + c.label + '」· 未命中连锁词表' + (cross2 ? '（注：跨站同名 2 站，疑似分店）' : '');
+        : (function(){
+            var m = /本地连锁:([^|]+)/.exec(it.src || '');
+            if(m){
+              var sig = (N.signature && N.signature[m[1]]) || '';
+              return '本地连锁品牌「' + m[1] + '」· 外地人可认 · 距' + it.s + '站 ' + it.dist + 'm'
+                + (sig ? ' · 王牌产品参考：' + sig + '（品牌级信息，待核）' : '')
+                + (cross2 ? '（注：跨站同名 2 站）' : '');
+            }
+            if(/废词待核/.test(it.src || '')) return '店名含场所词但像餐馆，待人工核：距' + it.s + '站 ' + it.dist + 'm · 规则分类「' + c.label + '」';
+            if(/同品牌分店|同名待核/.test(it.src || '')) return '与已知品牌同名/同品牌分店，待人工核：距' + it.s + '站 ' + it.dist + 'm · 规则分类「' + c.label + '」';
+            return '机器初筛保留：距' + it.s + '站 ' + it.dist + 'm · 规则分类「' + c.label + '」· 未命中连锁词表' + (cross2 ? '（注：跨站同名 2 站，疑似分店）' : '');
+          })();
       row.value = '按「' + c.short + '」品类参考 ' + (BAND_REF[cat]||'—') + '；候选阶段不写死价格，待逐家核';
       row.srcText = (it.src && it.src !== '待补' && it.src !== '机器初筛')
         ? it.src + ' · 口碑出处待复核'
@@ -159,7 +171,8 @@ function build(stations, opts){
     /* 推荐分 0–100：基础 50；必吃口碑 +20；老字号 +8；越近越高（最高 +12）；人工核过 +12；平价 +4 / 中档 +2 */
     var distBonus = Math.max(0, 12 - Math.round(it.dist / 80));
     var sc = 50 + (it.tier === 'a' ? 20 : 0) + (cat === 'lzh' ? 8 : 0) + distBonus
-      + (note && note.keep ? 12 : 0) + (note && note.band === 1 ? 4 : note && note.band === 2 ? 2 : 0);
+      + (note && note.keep ? 12 : 0) + (note && note.band === 1 ? 4 : note && note.band === 2 ? 2 : 0)
+      + (note && note.grade === 'A' ? 4 : note && note.grade === 'B' ? 2 : 0);
     row.score = Math.max(0, Math.min(100, sc));
 
     (status === 'out' ? out : rows).push(row);
@@ -277,7 +290,7 @@ function visible(){
   return arr;
 }
 var RULES = {
-  in: '「入选」= 已人工核过：有口碑出处 + 非连锁（或老字号本店例外）+ 直线 ≤800m + 30 天内复核。每条四件套：入选理由 / 距站距离 / 性价比依据 / 数据来源。',
+  in: '「入选」= 已人工核过：有口碑出处 + 非全国连锁（或老字号本店例外）+ 直线 ≤800m + 复核期内（必吃 30 天 / 稳定老号 90 天）+ 证据等级 A/B（C 级不入选）。每条四件套：入选理由 / 距站距离 / 性价比依据 / 数据来源。',
   cand: '「候选」= 机器初筛留下、但口碑或价位还没核的：不进入选，只作备选；按推荐分排，越靠前越值得先去核。',
   out: '「剔除」= 连锁品牌（全城同名 ≥3 家）/ 跨站同名 ≥3 站（疑似连锁）/ 同站同品牌重复（并入最近那家）。'
 };
@@ -303,8 +316,13 @@ function refHTML(){
   var roster = Object.keys(rb).map(function(t){
     return '<div class="rb">' + esc(t) + '</div><div>' + rb[t].map(function(x){ return '<span class="rtag">' + esc(x) + '</span>'; }).join('') + '</div>';
   }).join('');
-  return '<div class="ds-ref"><div class="ds-sub">连锁避雷速查（不上图）</div><div>' +
+  var sig = N.signature || {};
+  var sigHTML = Object.keys(sig).map(function(k){
+    return '<div class="rb">' + esc(k) + '</div><div>' + esc(sig[k]) + '</div>';
+  }).join('');
+  return '<div class="ds-ref"><div class="ds-sub">全国连锁速查（不上图 · 出站将就吃可以，不进清单）</div><div>' +
     a.map(function(x){ return '<span class="rtag">' + esc(x) + '</span>'; }).join('') + '</div>' +
+    '<div class="rb" style="margin-top:8px">本地连锁 · 王牌产品参考（外地人不认识连锁时照着点 · 品牌级信息待核）</div>' + sigHTML +
     '<div class="rb" style="margin-top:8px">北京老字号 / 副食名册（带得走的手信 · 不上图、不进清单）</div>' + roster + '</div>';
 }
 function shellHTML(d){
