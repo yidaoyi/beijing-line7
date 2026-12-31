@@ -15,7 +15,7 @@
 | 线上 | 线路版 https://beijing-line7-shidan.app.workbuddy.host/?sharecode=WN3AFZASBG （12-29 21:20 已同步至 348 家，线上实测 `line7-data.js` 站数 30 / 店铺 348 / raw池 4657） ｜ 单站版 `../beijing-food-map/` https://beijing-food-map-92909.app.workbuddy.host/?sharecode=JAET5RPYKD |
 | GitHub | 单站版 `yidaoyi/beijing-food-map`（commit `9d6d273`）；线路版 `yidaoyi/beijing-line7`（已建并推送） |
 | 额度 | 三把 key 共 600 次/日（`k1 麦冬 / k2 朋友 / k3 朋友2`，12-29 晚 k3 实测可用），存 `../.workbuddy/keys.json`（**绝不进 git/页面**）；12-29 共 611 次用尽，12-30 共 606 次用尽（k1 204/k2 201/k3 201）；12-31 共 529 次（k1 177/k2 177/k3 175，留 71 次缓冲），见 `../.workbuddy/usage-YYYY-MM-DD.json`；脚本支持 `--only=<owner>` 单 key 与 `--force` 重抓 |
-| P3 初筛 | 已生成初筛 10 条线：7/348、1/418、2/204、3/118、4/408、5/276、6/400、9/156、11/36、19/120；均未接页面、未发布 |
+| P3 初筛 | v3 规则（2026-12-31）：内部池 30/站、页面 ≤12；10 条线已重算，页面家数 7/361、1/424、2/204、3/120、4/417、5/276、6/405、9/156、11/38、19/120；入选仍 7 家（广安门内）。**线上仍 v2（348），待发布** |
 | P2 站点坐标 | `data/bjsubway-lines.json`（官网 29 线站序）+ `data/all-stations.json`（552/552 站次、431 座不重复站）全齐 ✓ |
 
 ## 29 线 ingest 交接（2026-12-30）
