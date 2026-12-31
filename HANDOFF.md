@@ -10,9 +10,9 @@
 | 项 | 当前值 |
 |---|---|
 | 7 号线站点 | 30/30 有数据：精编 1（广安门内 21 家）+ 初筛 29（327 家）= 348 家；群芳 1 家、万盛西 5 家（真实稀疏） |
-| 清单 | v1：入选 7 · 候选 341 · 剔除 0（连锁/跨站同名/废词已在初筛前置剔除，剔除页顶部有汇总） |
+| 清单 | v3.1：入选 7（证据 A）· 候选 354 · 剔除 0；连锁三分类 + 王牌产品参考 + 分层复核期（必吃 30/老号 90）|
 | 自检 | `node tools/roster-audit.js` → 分类互斥 348/348、无重复、入选四件套齐全 ✓ |
-| 线上 | 线路版 https://beijing-line7-shidan.app.workbuddy.host/?sharecode=WN3AFZASBG （12-29 21:20 已同步至 348 家，线上实测 `line7-data.js` 站数 30 / 店铺 348 / raw池 4657） ｜ 单站版 `../beijing-food-map/` https://beijing-food-map-92909.app.workbuddy.host/?sharecode=JAET5RPYKD |
+| 线上 | 线路版 https://beijing-line7-shidan.app.workbuddy.host/?sharecode=WN3AFZASBG （01-01 00:10 已同步 v3：361 家、64 条标注、signature 王牌表；实测校验） ｜ 单站版 `../beijing-food-map/` https://beijing-food-map-92909.app.workbuddy.host/?sharecode=JAET5RPYKD |
 | GitHub | 单站版 `yidaoyi/beijing-food-map`（commit `9d6d273`）；线路版 `yidaoyi/beijing-line7`（已建并推送） |
 | 额度 | 三把 key 共 600 次/日（`k1 麦冬 / k2 朋友 / k3 朋友2`，12-29 晚 k3 实测可用），存 `../.workbuddy/keys.json`（**绝不进 git/页面**）；12-29 共 611 次用尽，12-30 共 606 次用尽（k1 204/k2 201/k3 201）；12-31 共 529 次（k1 177/k2 177/k3 175，留 71 次缓冲），见 `../.workbuddy/usage-YYYY-MM-DD.json`；脚本支持 `--only=<owner>` 单 key 与 `--force` 重抓 |
 | P3 初筛 | v3 规则（2026-12-31）：内部池 30/站、页面 ≤12；10 条线已重算，页面家数 7/361、1/424、2/204、3/120、4/417、5/276、6/405、9/156、11/38、19/120；入选仍 7 家（广安门内）。**线上仍 v2（348），待发布** |
